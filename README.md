@@ -54,6 +54,16 @@ docker compose up --build
 
 By default the app uses an in-memory H2 database, so data resets when it restarts. The Docker setup keeps data in a PostgreSQL volume.
 
+### Deploying
+
+The secrets in this repo (`application.yml`, `docker-compose.yml`) are placeholders for local development. For a real deployment:
+
+1. Run with `SPRING_PROFILES_ACTIVE=postgres,prod`
+2. Set `JWT_SECRET` to a random string of at least 32 characters, for example from `openssl rand -base64 48`
+3. Set `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` for your database
+
+With the `prod` profile on, the app refuses to start if `JWT_SECRET` is still a placeholder, so an insecure setup can't go live by accident.
+
 ## How it's built
 
 ```mermaid
@@ -82,6 +92,7 @@ flowchart LR
 - **DTOs separate from entities.** Internal fields (like password hashes) can never leak through the API, and the database can change without breaking clients.
 - **JPA Specifications for filters.** Status and company filters combine into one query instead of a separate query for every combination.
 - **Consistent errors.** Validation failures return field-level messages, which the UI shows next to the right input.
+- **Fails fast on insecure config.** In production mode the app won't start with a placeholder signing secret.
 - **No front-end framework.** The UI is about 700 lines of plain JavaScript with no build step, and user text is always inserted with `textContent` to prevent XSS.
 
 ## API
