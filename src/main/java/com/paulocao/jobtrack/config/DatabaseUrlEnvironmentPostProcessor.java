@@ -4,6 +4,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.env.EnvironmentPostProcessor;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
+import org.springframework.core.env.Profiles;
 
 import java.net.URI;
 import java.net.URLDecoder;
@@ -32,6 +33,12 @@ public class DatabaseUrlEnvironmentPostProcessor implements EnvironmentPostProce
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
         String databaseUrl = environment.getProperty(VARIABLE);
         if (databaseUrl == null || databaseUrl.isBlank()) {
+            // In production, a missing database setting would otherwise fall back to localhost
+            // and fail with a confusing "connection refused". Say what's actually wrong instead.
+            if (environment.acceptsProfiles(Profiles.of("prod")) && environment.getProperty("DB_URL") == null) {
+                throw new IllegalStateException("No database is configured. Set the DATABASE_URL environment variable "
+                        + "to your Postgres connection string (postgresql://user:password@host/database).");
+            }
             return;
         }
         Map<String, Object> properties = Map.copyOf(toDatasourceProperties(databaseUrl));
@@ -42,7 +49,7 @@ public class DatabaseUrlEnvironmentPostProcessor implements EnvironmentPostProce
     static Map<String, String> toDatasourceProperties(String databaseUrl) {
         URI uri;
         try {
-            uri = URI.create(databaseUrl.trim());
+            uri = URI.create(clean(databaseUrl));
         } catch (IllegalArgumentException e) {
             throw new IllegalStateException(VARIABLE + " is not a valid URL. Expected postgresql://user:password@host/database");
         }
@@ -90,6 +97,23 @@ public class DatabaseUrlEnvironmentPostProcessor implements EnvironmentPostProce
         return Arrays.stream(rawQuery.split("&"))
                 .filter(param -> !param.isBlank() && !param.startsWith("channel_binding="))
                 .collect(Collectors.joining("&"));
+    }
+
+    /**
+     * Forgives common copy-paste slips: surrounding spaces or quotes, or the whole
+     * psql command that some providers show (psql 'postgresql://...').
+     */
+    static String clean(String raw) {
+        String value = raw.trim();
+        if (value.startsWith("psql ")) {
+            value = value.substring("psql ".length()).trim();
+        }
+        boolean singleQuoted = value.length() >= 2 && value.startsWith("'") && value.endsWith("'");
+        boolean doubleQuoted = value.length() >= 2 && value.startsWith("\"") && value.endsWith("\"");
+        if (singleQuoted || doubleQuoted) {
+            value = value.substring(1, value.length() - 1).trim();
+        }
+        return value;
     }
 
     private static String decode(String value) {

@@ -32,6 +32,28 @@ class DatabaseUrlEnvironmentPostProcessorTest {
     }
 
     @Test
+    void forgivesQuotesAndThePsqlCommandAroundTheString() {
+        String expected = "jdbc:postgresql://host/db?sslmode=require";
+        for (String pasted : new String[]{
+                "psql 'postgresql://u:p@host/db?sslmode=require'",
+                "  \"postgresql://u:p@host/db?sslmode=require\"  ",
+                "'postgresql://u:p@host/db?sslmode=require'"}) {
+            assertThat(DatabaseUrlEnvironmentPostProcessor.toDatasourceProperties(pasted).get("spring.datasource.url"))
+                    .isEqualTo(expected);
+        }
+    }
+
+    @Test
+    void inProductionAMissingDatabaseUrlFailsWithAClearMessage() {
+        MockEnvironment prod = new MockEnvironment();
+        prod.setActiveProfiles("postgres", "prod");
+
+        assertThatThrownBy(() -> new DatabaseUrlEnvironmentPostProcessor().postProcessEnvironment(prod, new SpringApplication()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("DATABASE_URL");
+    }
+
+    @Test
     void explainsWhatIsWrongWithABadValue() {
         assertThatThrownBy(() -> DatabaseUrlEnvironmentPostProcessor.toDatasourceProperties("mysql://u:p@host/db"))
                 .isInstanceOf(IllegalStateException.class)
