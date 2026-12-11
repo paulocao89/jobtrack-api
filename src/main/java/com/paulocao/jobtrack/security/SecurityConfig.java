@@ -12,7 +12,7 @@ import org.springframework.security.web.SecurityFilterChain;
 
 /**
  * Who can call what.
- *  - /api/auth/** and the Swagger docs are public.
+ *  - /api/auth/**, the web interface's files, and the Swagger docs are public.
  *  - Everything else needs "Authorization: Bearer <jwt>".
  */
 @Configuration
@@ -28,6 +28,8 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
+                        // The web interface's static files are public; its data calls still need a token.
+                        .requestMatchers("/", "/index.html", "/favicon.svg", "/css/**", "/js/**").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         // Spring Boot forwards unexpected errors to /error; keep it public so a 500 isn't masked as a 401.
                         .requestMatchers("/error").permitAll()
