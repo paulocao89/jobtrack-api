@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -84,6 +85,17 @@ class JobTrackApiIntegrationTest {
                 .andExpect(status().isNotFound());
         mvc.perform(get("/api/applications").header("Authorization", bearer(bob)))
                 .andExpect(jsonPath("$.totalElements").value(0));
+    }
+
+    @Test
+    void webInterfaceIsPublicButItsDataIsNot() throws Exception {
+        mvc.perform(get("/index.html"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("JobTrack")));
+        mvc.perform(get("/js/app.js"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/applications/stats"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

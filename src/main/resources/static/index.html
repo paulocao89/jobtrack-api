@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>JobTrack</title>
+    <meta name="description" content="Track your job applications and see which ones are moving.">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/styles.css">
+    <script src="/js/app.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<!-- ============ Signed-out view ============ -->
+<div id="auth-view" class="auth" hidden>
+    <section class="auth-intro" aria-labelledby="auth-title">
+        <p class="wordmark" aria-hidden="true">JobTrack</p>
+        <h1 id="auth-title">Every application in one place, and a clear view of which ones are moving.</h1>
+        <div class="pipeline-bar pipeline-bar--sample" aria-hidden="true">
+            <span class="seg" data-status="APPLIED" style="flex-grow:5"></span>
+            <span class="seg" data-status="ONLINE_ASSESSMENT" style="flex-grow:2"></span>
+            <span class="seg" data-status="INTERVIEWING" style="flex-grow:2"></span>
+            <span class="seg" data-status="OFFER" style="flex-grow:1"></span>
+            <span class="seg" data-status="REJECTED" style="flex-grow:3"></span>
+        </div>
+        <p class="auth-caption">Log each application, move it from applied to offer, and see your response and interview rates update as you go.</p>
+    </section>
+
+    <main id="main" class="auth-panel">
+        <div class="auth-tabs" role="tablist" aria-label="Account">
+            <button type="button" role="tab" id="tab-signin" aria-selected="true" aria-controls="auth-tabpanel">Sign in</button>
+            <button type="button" role="tab" id="tab-register" aria-selected="false" aria-controls="auth-tabpanel" tabindex="-1">Create account</button>
+        </div>
+
+        <div id="auth-tabpanel" role="tabpanel" aria-labelledby="tab-signin">
+        <form id="auth-form" class="form" novalidate>
+            <div class="field">
+                <label for="auth-username">Username</label>
+                <input id="auth-username" name="username" autocomplete="username" required
+                       minlength="3" maxlength="50" aria-describedby="auth-username-error">
+                <p class="field-error" id="auth-username-error"></p>
+            </div>
+            <div class="field">
+                <label for="auth-password">Password</label>
+                <input id="auth-password" name="password" type="password" autocomplete="current-password" required
+                       maxlength="72" aria-describedby="auth-password-hint auth-password-error">
+                <p class="field-hint" id="auth-password-hint" hidden>At least 8 characters.</p>
+                <p class="field-error" id="auth-password-error"></p>
+            </div>
+            <p class="form-error" id="auth-error" role="alert"></p>
+            <button class="btn btn-primary btn-block" type="submit" id="auth-submit">Sign in</button>
+        </form>
+        </div>
+    </main>
+</div>
+
+<!-- ============ Signed-in view ============ -->
+<div id="app-view" hidden>
+    <header class="topbar">
+        <p class="wordmark">JobTrack</p>
+        <div class="topbar-user">
+            <span>Signed in as <strong id="current-user"></strong></span>
+            <button type="button" class="btn btn-quiet" id="sign-out">Sign out</button>
+        </div>
+    </header>
+
+    <main id="main-app" class="dashboard">
+        <section class="pipeline" aria-labelledby="pipeline-title">
+            <h1 id="pipeline-title">Your pipeline</h1>
+            <p class="pipeline-summary" id="pipeline-summary"></p>
+            <div class="pipeline-bar" id="pipeline-bar" aria-hidden="true"></div>
+            <div class="stage-tabs" id="stage-tabs" role="group" aria-label="Filter by stage"></div>
+        </section>
+
+        <section class="applications" aria-labelledby="list-title">
+            <div class="list-header">
+                <h2 id="list-title">Applications</h2>
+                <button type="button" class="btn btn-primary" id="add-application">Add application</button>
+            </div>
+
+            <div class="toolbar">
+                <div class="field field-inline">
+                    <label for="search">Search by company</label>
+                    <input id="search" type="search" placeholder="e.g. IBM" autocomplete="off">
+                </div>
+                <div class="field field-inline">
+                    <label for="sort">Sort</label>
+                    <select id="sort">
+                        <option value="createdAt,desc">Recently added</option>
+                        <option value="appliedDate,desc">Applied date, newest first</option>
+                        <option value="company,asc">Company, A to Z</option>
+                        <option value="status,asc">Stage</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table class="app-table" id="app-table" aria-describedby="list-status">
+                    <caption class="visually-hidden">Your job applications</caption>
+                    <thead>
+                    <tr>
+                        <th scope="col">Company and role</th>
+                        <th scope="col">Location</th>
+                        <th scope="col">Applied</th>
+                        <th scope="col">Stage</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                    </thead>
+                    <tbody id="app-rows"></tbody>
+                </table>
+            </div>
+
+            <div class="empty" id="empty-state" hidden>
+                <p id="empty-message"></p>
+                <button type="button" class="btn btn-secondary" id="empty-action"></button>
+            </div>
+
+            <nav class="pager" aria-label="Pages" id="pager" hidden>
+                <button type="button" class="btn btn-secondary" id="prev-page">Previous page</button>
+                <p id="page-info"></p>
+                <button type="button" class="btn btn-secondary" id="next-page">Next page</button>
+            </nav>
+            <p class="visually-hidden" id="list-status" aria-live="polite"></p>
+        </section>
+    </main>
+</div>
+
+<!-- ============ Add / edit dialog ============ -->
+<dialog id="app-dialog" aria-labelledby="app-dialog-title">
+    <form id="app-form" class="form" method="dialog" novalidate>
+        <h2 id="app-dialog-title">Add application</h2>
+
+        <div class="form-grid">
+            <div class="field">
+                <label for="f-company">Company <span class="req">(required)</span></label>
+                <input id="f-company" name="company" required maxlength="120" aria-describedby="f-company-error">
+                <p class="field-error" id="f-company-error"></p>
+            </div>
+            <div class="field">
+                <label for="f-role">Role <span class="req">(required)</span></label>
+                <input id="f-role" name="role" required maxlength="120" aria-describedby="f-role-error">
+                <p class="field-error" id="f-role-error"></p>
+            </div>
+            <div class="field">
+                <label for="f-location">Location</label>
+                <input id="f-location" name="location" maxlength="120" placeholder="e.g. Miami, FL or Remote">
+            </div>
+            <div class="field">
+                <label for="f-status">Stage</label>
+                <select id="f-status" name="status"></select>
+            </div>
+            <div class="field">
+                <label for="f-appliedDate">Date applied</label>
+                <input id="f-appliedDate" name="appliedDate" type="date" aria-describedby="f-appliedDate-hint f-appliedDate-error">
+                <p class="field-hint" id="f-appliedDate-hint">Leave blank to use today's date.</p>
+                <p class="field-error" id="f-appliedDate-error"></p>
+            </div>
+            <div class="field">
+                <label for="f-jobUrl">Job posting link</label>
+                <input id="f-jobUrl" name="jobUrl" type="url" maxlength="500" placeholder="https://" aria-describedby="f-jobUrl-error">
+                <p class="field-error" id="f-jobUrl-error"></p>
+            </div>
+            <div class="field field-wide">
+                <label for="f-notes">Notes</label>
+                <textarea id="f-notes" name="notes" rows="3" maxlength="2000" placeholder="Recruiter name, interview dates, follow-ups"></textarea>
+            </div>
+        </div>
+
+        <p class="form-error" id="app-form-error" role="alert"></p>
+        <div class="dialog-actions">
+            <button type="button" class="btn btn-secondary" id="app-cancel">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="app-save">Add application</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- ============ Delete confirmation ============ -->
+<dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-body">
+    <form method="dialog" class="form">
+        <h2 id="delete-title">Delete this application?</h2>
+        <p id="delete-body"></p>
+        <div class="dialog-actions">
+            <button type="submit" class="btn btn-secondary" value="cancel" autofocus>Keep it</button>
+            <button type="submit" class="btn btn-danger" value="confirm">Delete application</button>
+        </div>
+    </form>
+</dialog>
+
+<div class="toast-region" id="toasts" role="status" aria-live="polite"></div>
+</body>
+</html>
