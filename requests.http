@@ -1,0 +1,54 @@
+### Try the API from IntelliJ or VS Code (REST Client extension).
+### Run "register" first, then paste the token into @token below.
+
+@base = http://localhost:8080
+@token = PASTE_TOKEN_HERE
+
+### Register
+POST {{base}}/api/auth/register
+Content-Type: application/json
+
+{ "username": "paulo", "password": "supersecret123" }
+
+### Log in
+POST {{base}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "paulo", "password": "supersecret123" }
+
+### Add an application
+POST {{base}}/api/applications
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "company": "IBM",
+  "role": "Entry Level Hardware Developer",
+  "location": "Austin, TX",
+  "status": "INTERVIEWING",
+  "jobUrl": "https://www.ibm.com/careers",
+  "notes": "Technical interview scheduled"
+}
+
+### List (newest first), filter, paginate
+GET {{base}}/api/applications?status=INTERVIEWING&page=0&size=10
+Authorization: Bearer {{token}}
+
+### Search by company
+GET {{base}}/api/applications?company=ibm
+Authorization: Bearer {{token}}
+
+### Move to a new stage
+PATCH {{base}}/api/applications/1/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "status": "OFFER" }
+
+### Stats
+GET {{base}}/api/applications/stats
+Authorization: Bearer {{token}}
+
+### Delete
+DELETE {{base}}/api/applications/1
+Authorization: Bearer {{token}}

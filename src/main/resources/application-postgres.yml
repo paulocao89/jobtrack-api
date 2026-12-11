@@ -1,0 +1,6 @@
+# Activated with SPRING_PROFILES_ACTIVE=postgres (docker-compose does this for you).
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/jobtrack}
+    username: ${DB_USERNAME:jobtrack}
+    password: ${DB_PASSWORD:jobtrack}
