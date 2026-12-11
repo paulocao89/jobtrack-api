@@ -7,7 +7,11 @@
 
 A free, open-source job application tracker for students and job seekers. Log every application, move it through the hiring pipeline, and see your response and interview rates update as you go.
 
-**Get your own private copy in about 15 minutes, free, with no computer left running:**
+**Try it now:** [jobtrack-ias1.onrender.com](https://jobtrack-ias1.onrender.com). Create an account and start tracking, no setup needed.
+
+<sub>This is a free public demo run by the maintainer on free hosting, provided as is. It stores only your username, a hashed password, and the applications you enter; no email, no analytics, no ads. Your data isn't shared or sold, but there is no guarantee it is kept forever, so don't store anything sensitive. Fonts load from Google Fonts, and like any website, the hosting providers keep standard server logs. The first visit after a quiet spell can take up to a minute while the server wakes up. For a copy only you control, use the button below.</sub>
+
+**Or get your own private copy in about 15 minutes, free, with no computer left running:**
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy)
 
@@ -15,13 +19,13 @@ Fork this repo first, then click the button in your fork. You'll need a free [Ne
 
 Built with **Java 21, Spring Boot, Spring Security (JWT), Spring Data JPA, and PostgreSQL**, with a plain HTML/CSS/JavaScript front end served by the same app.
 
-![JobTrack dashboard showing the pipeline bar, stage filters and the application list](docs/dashboard.png)
+![JobTrack dashboard: a sheet of stamps colored by stage, postmarks showing the response and interview rates, stage filters and the application list](docs/dashboard.png)
 
 <sub>Screenshot uses sample data.</sub>
 
 ## Features
 
-- **Pipeline overview**: a bar sized by how many applications sit in each stage, with your response rate and interview rate in plain language
+- **Pipeline overview**: a sheet of stamps, one per application and colored by stage, with your response rate and interview rate stamped on as postmarks and spelled out in plain language
 - **One-click stage changes**: move an application from Applied to Interviewing to Offer right from the list
 - **Search, filter, sort, and pagination** by company, stage, date applied, or name
 - **Accounts with JWT authentication**: passwords hashed with BCrypt, and every user sees only their own data
@@ -62,9 +66,9 @@ By default the app uses an in-memory H2 database, so data resets when it restart
 
 ## Self-hosting
 
-Everyone runs their own copy, so your data stays in your own accounts. The **[self-hosting guide](docs/self-hosting.md)** covers:
+Run your own copy and your data stays in accounts only you control. The **[self-hosting guide](docs/self-hosting.md)** covers:
 
-- **Render + Neon** (recommended): free, always online, set up from the Deploy button above
+- **Render + Neon** (recommended): free, set up from the Deploy button above, with an optional workflow that keeps it awake
 - **Docker Compose** on any server or home machine
 - Updating your copy, backups, and troubleshooting
 

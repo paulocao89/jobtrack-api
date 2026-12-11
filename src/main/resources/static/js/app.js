@@ -19,6 +19,7 @@
     ];
     const stageLabel = (value) => (STAGES.find((s) => s.value === value) || { label: value }).label;
     const PAGE_SIZE = 10;
+    const MAX_STAMPS = 96; // past this, one stamp stands for several applications
     const STORAGE_KEY = "jobtrack.session";
 
     // ---------- state ----------
@@ -35,6 +36,7 @@
         stats: null,
         editingId: null,
         pendingDelete: null,
+        sheetShown: false,
     };
 
     const $ = (id) => document.getElementById(id);
@@ -165,6 +167,7 @@
         state.filterStatus = null;
         state.search = "";
         state.page = 0;
+        state.sheetShown = false; // the next person to sign in gets the stamps arriving too
         $("search").value = "";
         showView();
         if (message) $("auth-error").textContent = message;
@@ -323,20 +326,43 @@
             );
         }
 
-        // proportional bar
-        const bar = $("pipeline-bar");
-        bar.textContent = "";
-        bar.classList.toggle("pipeline-bar--empty", stats.total === 0);
+        // stamp sheet: one stamp per application, grouped by stage in pipeline order
+        const sheet = $("stamp-sheet");
+        sheet.textContent = "";
+        const perStamp = Math.max(1, Math.ceil(stats.total / MAX_STAMPS));
+        let index = 0;
         STAGES.forEach((stage) => {
-            const count = stats.byStatus[stage.value] || 0;
-            if (count === 0) return;
-            const seg = document.createElement("span");
-            seg.className = "seg";
-            seg.dataset.status = stage.value;
-            seg.style.flexGrow = String(count);
-            seg.title = `${stage.label}: ${count}`;
-            bar.append(seg);
+            const stamps = Math.ceil((stats.byStatus[stage.value] || 0) / perStamp);
+            for (let i = 0; i < stamps; i++) {
+                const stamp = document.createElement("span");
+                stamp.className = "stamp" + (i === 0 ? " stamp--first" : "");
+                stamp.dataset.status = stage.value;
+                stamp.style.setProperty("--i", String(Math.min(index++, 40)));
+                sheet.append(stamp);
+            }
         });
+        if (stats.total === 0) {
+            for (let i = 0; i < 6; i++) {
+                const blank = document.createElement("span");
+                blank.className = "stamp stamp--blank";
+                sheet.append(blank);
+            }
+        }
+        sheet.classList.toggle("stamp-sheet--dense", index > 24);
+        $("sheet-note").textContent = perStamp > 1 ? `Each stamp stands for up to ${perStamp} applications.` : "";
+
+        // postmarks carry the two rates (the sentence above says the same for screen readers)
+        $("postmarks").hidden = stats.submitted === 0;
+        $("pm-response").textContent = percentText(stats.responseRatePercent);
+        $("pm-interview").textContent = percentText(stats.interviewRatePercent);
+
+        // the stamps arrive once per visit, not on every refresh
+        if (!state.sheetShown && stats.total > 0) {
+            state.sheetShown = true;
+            const wrap = $("sheet-wrap");
+            wrap.classList.add("is-arriving");
+            setTimeout(() => wrap.classList.remove("is-arriving"), 2200);
+        }
 
         // filter tabs
         const tabs = $("stage-tabs");
@@ -356,10 +382,7 @@
         button.setAttribute("aria-pressed", String(state.filterStatus === value));
         if (value) {
             button.dataset.status = value;
-            const swatch = document.createElement("span");
-            swatch.className = "swatch";
-            swatch.setAttribute("aria-hidden", "true");
-            button.append(swatch);
+            button.append(miniStamp(value));
         }
         const name = document.createElement("span");
         name.textContent = label;
@@ -458,6 +481,7 @@
         // inline stage change
         const tdStage = document.createElement("td");
         tdStage.dataset.label = "Stage";
+        tdStage.className = "cell-stage";
         const select = stageSelect(app.status);
         select.className = "stage-select";
         select.dataset.status = app.status;
@@ -467,7 +491,7 @@
         selectLabel.htmlFor = select.id;
         selectLabel.textContent = `Stage for ${app.company}, ${app.role}`;
         select.addEventListener("change", () => changeStage(app, select));
-        tdStage.append(selectLabel, select);
+        tdStage.append(miniStamp(app.status), selectLabel, select);
 
         const tdActions = document.createElement("td");
         tdActions.className = "cell-actions";
@@ -487,6 +511,14 @@
 
         tr.append(tdCompany, tdLocation, tdApplied, tdStage, tdActions);
         return tr;
+    }
+
+    function miniStamp(status) {
+        const stamp = document.createElement("span");
+        stamp.className = "mini-stamp";
+        stamp.dataset.status = status;
+        stamp.setAttribute("aria-hidden", "true");
+        return stamp;
     }
 
     function stageSelect(selected) {

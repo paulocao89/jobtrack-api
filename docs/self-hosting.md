@@ -39,7 +39,12 @@ Render creates a random `JWT_SECRET` for you, so logins are secure without any s
 
 - **The first visit after a quiet period is slow.** Free Render services sleep after 15 minutes without visitors and take up to a minute to wake up. After that it's fast.
 - **Your data is safe while it sleeps.** It lives in Neon, not on the Render server.
-- To keep it awake for free, add a repository variable named `APP_URL` with your Render link (GitHub **Settings → Secrets and variables → Actions → Variables**). The `Keep Render awake` workflow then visits the app every 10 minutes.
+- To keep it awake for free:
+  1. In your fork, open the **Actions** tab and click **I understand my workflows, go ahead and enable them**. GitHub turns Actions off in new forks, so nothing runs until you do this.
+  2. Add a repository variable named `APP_URL` with your Render link (GitHub **Settings → Secrets and variables → Actions → Variables**).
+  3. On the Actions tab, open **Keep Render awake** and click **Run workflow** once to check that it works. From then on it visits the app every 10 minutes.
+
+  An always-awake service uses about 730 of the 750 free hours Render gives each account per month. That's fine for JobTrack alone, but if you already run another free Render service, the hours will run out before the month ends and Render will pause your services until the next month. GitHub also pauses scheduled workflows in repos with no activity for 60 days; it emails you first, and you can turn it back on with one click.
 - If you want it always awake, upgrade the Render service to a paid instance in its **Settings**. Nothing else changes.
 
 ### Optional: get an email if your site goes down

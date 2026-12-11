@@ -8,7 +8,7 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=Atkinson+Hyperlegible+Next:wght@400;500;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/styles.css">
     <script src="/js/app.js" defer></script>
 </head>
@@ -19,13 +19,18 @@
 <div id="auth-view" class="auth" hidden>
     <section class="auth-intro" aria-labelledby="auth-title">
         <p class="wordmark" aria-hidden="true">JobTrack</p>
-        <h1 id="auth-title">Every application in one place, and a clear view of which ones are moving.</h1>
-        <div class="pipeline-bar pipeline-bar--sample" aria-hidden="true">
-            <span class="seg" data-status="APPLIED" style="flex-grow:5"></span>
-            <span class="seg" data-status="ONLINE_ASSESSMENT" style="flex-grow:2"></span>
-            <span class="seg" data-status="INTERVIEWING" style="flex-grow:2"></span>
-            <span class="seg" data-status="OFFER" style="flex-grow:1"></span>
-            <span class="seg" data-status="REJECTED" style="flex-grow:3"></span>
+        <h1 id="auth-title">Every application you send, and what came back.</h1>
+        <div class="sheet-wrap sheet-wrap--sample" aria-hidden="true">
+            <div class="stamp-sheet stamp-sheet--dense">
+                <span class="stamp" data-status="APPLIED"></span><span class="stamp" data-status="APPLIED"></span><span class="stamp" data-status="APPLIED"></span>
+                <span class="stamp stamp--first" data-status="ONLINE_ASSESSMENT"></span><span class="stamp" data-status="ONLINE_ASSESSMENT"></span>
+                <span class="stamp stamp--first" data-status="INTERVIEWING"></span><span class="stamp" data-status="INTERVIEWING"></span>
+                <span class="stamp stamp--first" data-status="OFFER"></span>
+                <span class="stamp stamp--first" data-status="REJECTED"></span><span class="stamp" data-status="REJECTED"></span>
+            </div>
+            <div class="postmarks">
+                <div class="postmark"><span class="pm-value">70%</span><span class="pm-label">heard back</span></div>
+            </div>
         </div>
         <p class="auth-caption">Log each application, move it from applied to offer, and see your response and interview rates update as you go.</p>
     </section>
@@ -72,7 +77,14 @@
         <section class="pipeline" aria-labelledby="pipeline-title">
             <h1 id="pipeline-title">Your pipeline</h1>
             <p class="pipeline-summary" id="pipeline-summary"></p>
-            <div class="pipeline-bar" id="pipeline-bar" aria-hidden="true"></div>
+            <div class="sheet-wrap" id="sheet-wrap">
+                <div class="stamp-sheet" id="stamp-sheet" aria-hidden="true"></div>
+                <div class="postmarks" id="postmarks" aria-hidden="true" hidden>
+                    <div class="postmark"><span class="pm-value" id="pm-response"></span><span class="pm-label">heard back</span></div>
+                    <div class="postmark postmark--second"><span class="pm-value" id="pm-interview"></span><span class="pm-label">interviewed</span></div>
+                </div>
+            </div>
+            <p class="sheet-note" id="sheet-note"></p>
             <div class="stage-tabs" id="stage-tabs" role="group" aria-label="Filter by stage"></div>
         </section>
 
