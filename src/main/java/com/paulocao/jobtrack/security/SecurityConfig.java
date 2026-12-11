@@ -22,7 +22,7 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-                // CSRF protects cookie-based sessions. We use tokens in a header instead, so it's not needed.
+                // Tokens travel in a header, not a cookie, so there is no CSRF exposure.
                 .csrf(csrf -> csrf.disable())
                 // No server-side sessions: every request carries its own token.
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -36,12 +36,10 @@ public class SecurityConfig {
                         // Spring Boot forwards unexpected errors to /error; keep it public so a 500 isn't masked as a 401.
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated())
-                // Validate incoming JWTs with the JwtDecoder bean from JwtConfig.
                 .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()));
         return http.build();
     }
 
-    /** BCrypt hashes passwords with a random salt; the same password never hashes the same way twice. */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();

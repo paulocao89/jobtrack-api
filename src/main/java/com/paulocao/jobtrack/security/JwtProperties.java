@@ -5,8 +5,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import java.time.Duration;
 
 /**
- * Binds the "jobtrack.jwt.*" settings from application.yml into a typed object.
- * Spring converts "2h" into a Duration for us.
+ * Typed "jobtrack.jwt.*" settings from application.yml.
  */
 @ConfigurationProperties(prefix = "jobtrack.jwt")
 public record JwtProperties(String secret, Duration expiration) {

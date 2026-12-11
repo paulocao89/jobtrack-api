@@ -4,9 +4,7 @@ import com.paulocao.jobtrack.user.AppUser;
 import org.springframework.data.jpa.domain.Specification;
 
 /**
- * Reusable query pieces. Specifications let us build a WHERE clause from
- * whichever filters the caller actually sent, without writing a separate
- * query for every combination.
+ * Optional list filters, combined according to which ones the caller sent.
  */
 public final class JobApplicationSpecs {
 

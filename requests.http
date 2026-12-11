@@ -8,13 +8,13 @@
 POST {{base}}/api/auth/register
 Content-Type: application/json
 
-{ "username": "paulo", "password": "supersecret123" }
+{ "username": "demo", "password": "supersecret123" }
 
 ### Log in
 POST {{base}}/api/auth/login
 Content-Type: application/json
 
-{ "username": "paulo", "password": "supersecret123" }
+{ "username": "demo", "password": "supersecret123" }
 
 ### Add an application
 POST {{base}}/api/applications

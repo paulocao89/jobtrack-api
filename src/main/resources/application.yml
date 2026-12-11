@@ -11,7 +11,7 @@ spring:
     password:
   jpa:
     hibernate:
-      ddl-auto: update        # Hibernate creates/updates tables from the entities (fine for learning; use Flyway in production)
+      ddl-auto: update        # schema follows the entities; there are no migration scripts
     open-in-view: false       # keep database work inside the service layer
     properties:
       hibernate:

@@ -14,9 +14,8 @@ import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Creates the beans that sign (encode) and verify (decode) JWTs.
- * We use one shared secret with HMAC-SHA256 (HS256), which is the simplest
- * setup for a single service.
+ * JWT signing and verification. A shared HS256 secret is enough because the
+ * same service both issues and verifies tokens.
  */
 @Configuration
 public class JwtConfig {
@@ -32,7 +31,6 @@ public class JwtConfig {
         return new NimbusJwtEncoder(new ImmutableSecret<>(key));
     }
 
-    /** Spring Security uses this bean to check the token on every request. */
     @Bean
     public JwtDecoder jwtDecoder() {
         return NimbusJwtDecoder.withSecretKey(key)

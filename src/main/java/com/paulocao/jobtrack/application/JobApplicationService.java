@@ -27,8 +27,8 @@ import static com.paulocao.jobtrack.application.JobApplicationSpecs.hasStatus;
 import static com.paulocao.jobtrack.application.JobApplicationSpecs.ownedBy;
 
 /**
- * The business logic layer. Controllers stay thin (HTTP in, HTTP out) and
- * all the rules live here, which also makes them easy to unit test.
+ * Rules for managing job applications. Every operation is scoped to the
+ * username it is given, so one user can never reach another's data.
  */
 @Service
 public class JobApplicationService {
@@ -76,8 +76,8 @@ public class JobApplicationService {
     public JobApplicationResponse update(String username, Long id, JobApplicationRequest request) {
         JobApplication application = requireOwned(requireUser(username), id);
         apply(request, application);
-        // No save() needed: the entity is "managed", so Hibernate detects the changes ("dirty checking")
-        // and writes them on commit. We flush early only so updatedAt is filled in for the response.
+        // The entity is managed, so changes are written on commit without save().
+        // Flush early so updatedAt is populated in the response.
         applications.flush();
         return JobApplicationResponse.from(application);
     }
@@ -102,7 +102,7 @@ public class JobApplicationService {
         return buildStats(rows);
     }
 
-    /** Pure calculation, kept separate (and package-private) so it's simple to unit test. */
+    /** Package-private for unit tests. */
     static StatsResponse buildStats(List<StatusCount> rows) {
         Map<ApplicationStatus, Long> byStatus = new EnumMap<>(ApplicationStatus.class);
         for (ApplicationStatus s : ApplicationStatus.values()) {

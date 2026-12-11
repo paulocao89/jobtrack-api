@@ -20,7 +20,6 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
 
-    // Constructor injection: Spring sees this constructor and passes in the beans.
     public AuthService(UserRepository users, PasswordEncoder passwordEncoder, TokenService tokenService) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;

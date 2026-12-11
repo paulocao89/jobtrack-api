@@ -5,9 +5,8 @@ import org.springframework.data.domain.Page;
 import java.util.List;
 
 /**
- * A stable JSON shape for paged results. Returning Spring's Page object
- * directly works, but its JSON layout isn't guaranteed to stay the same
- * between versions, so APIs usually wrap it like this.
+ * A stable JSON shape for paged results. The JSON layout of Spring's own Page
+ * type isn't guaranteed to stay the same between versions.
  */
 public record PageResponse<T>(
         List<T> content,

@@ -20,8 +20,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 /**
- * One job application. @Entity maps this class to a database table;
- * each field becomes a column.
+ * A job application owned by a single user.
  */
 @Entity
 @Table(name = "job_application", indexes = @Index(name = "idx_job_application_owner", columnList = "owner_id"))
@@ -31,7 +30,7 @@ public class JobApplication {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** Many applications belong to one user. LAZY = don't load the user unless we ask for it. */
+    /** Lazy: listing applications never needs the owner's row. */
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "owner_id", nullable = false)
     private AppUser owner;

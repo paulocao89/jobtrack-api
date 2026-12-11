@@ -11,9 +11,9 @@ import java.time.LocalDate;
 import java.util.Map;
 
 /**
- * DTOs (Data Transfer Objects) are what the API sends and receives.
- * Keeping them separate from the @Entity means we never leak internal fields
- * (like the owner's password hash) and can change the database freely.
+ * Request and response bodies for /api/applications. Kept separate from the
+ * entity so internal fields (such as the owner) are never exposed and the
+ * schema can change without breaking API clients.
  */
 public final class ApplicationDtos {
 

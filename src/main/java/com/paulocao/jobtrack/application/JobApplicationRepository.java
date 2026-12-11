@@ -12,10 +12,10 @@ import java.util.Optional;
 public interface JobApplicationRepository
         extends JpaRepository<JobApplication, Long>, JpaSpecificationExecutor<JobApplication> {
 
-    /** Derived query: "find by id AND owner". Returns empty if it isn't this user's application. */
+    /** Empty if the application doesn't exist or belongs to another user. */
     Optional<JobApplication> findByIdAndOwner(Long id, AppUser owner);
 
-    /** A hand-written JPQL query (JPQL talks about entities and fields, not tables and columns). */
+    /** Counts per status in one query; statuses with no applications are absent from the result. */
     @Query("""
             select new com.paulocao.jobtrack.application.StatusCount(a.status, count(a))
             from JobApplication a

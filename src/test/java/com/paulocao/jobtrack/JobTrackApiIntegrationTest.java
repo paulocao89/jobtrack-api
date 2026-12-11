@@ -22,8 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Integration tests: start the whole app (security, controllers, JPA, H2)
- * and send real HTTP-style requests through MockMvc.
+ * End-to-end API tests against the full application context and an H2 database.
  */
 @SpringBootTest
 @AutoConfigureMockMvc

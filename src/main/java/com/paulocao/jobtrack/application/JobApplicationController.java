@@ -68,7 +68,6 @@ public class JobApplicationController {
     public ResponseEntity<JobApplicationResponse> create(@AuthenticationPrincipal Jwt jwt,
                                                          @Valid @RequestBody JobApplicationRequest request) {
         JobApplicationResponse created = service.create(jwt.getSubject(), request);
-        // 201 Created + a Location header pointing at the new resource: standard REST practice.
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}").buildAndExpand(created.id()).toUri();
         return ResponseEntity.created(location).body(created);

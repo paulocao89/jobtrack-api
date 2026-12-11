@@ -5,8 +5,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
- * Request/response bodies for /api/auth. Java records are a compact way to
- * write immutable data classes; Jackson converts them to and from JSON.
+ * Request and response bodies for /api/auth.
  */
 public final class AuthDtos {
 

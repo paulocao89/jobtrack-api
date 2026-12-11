@@ -25,8 +25,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;
 
 /**
- * Unit tests: no Spring, no database. Mockito fakes the repositories so we
- * test only the service's own logic, and the tests run in milliseconds.
+ * Unit tests for the service rules, with mocked repositories and a fixed clock.
  */
 @ExtendWith(MockitoExtension.class)
 class JobApplicationServiceTest {
