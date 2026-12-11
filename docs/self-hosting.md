@@ -39,6 +39,7 @@ Render creates a random `JWT_SECRET` for you, so logins are secure without any s
 
 - **The first visit after a quiet period is slow.** Free Render services sleep after 15 minutes without visitors and take up to a minute to wake up. After that it's fast.
 - **Your data is safe while it sleeps.** It lives in Neon, not on the Render server.
+- To keep it awake for free, add a repository variable named `APP_URL` with your Render link (GitHub **Settings → Secrets and variables → Actions → Variables**). The `Keep Render awake` workflow then visits the app every 10 minutes.
 - If you want it always awake, upgrade the Render service to a paid instance in its **Settings**. Nothing else changes.
 
 ### Optional: get an email if your site goes down

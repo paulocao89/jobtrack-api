@@ -1,0 +1,25 @@
+# Keeps a free Render service from going to sleep.
+# Render's free plan sleeps after 15 minutes without visitors, and waking up takes
+# a minute or more. This opens the health check every 10 minutes so the app stays awake.
+#
+# To turn it on: in GitHub go to Settings > Secrets and variables > Actions > Variables,
+# and add a repository variable named APP_URL with your Render link,
+# e.g. https://jobtrack-xxxx.onrender.com. Without it, this workflow does nothing.
+name: Keep Render awake
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:     # lets you run it by hand from the Actions tab
+
+jobs:
+  ping:
+    if: ${{ vars.APP_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping health check
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        # Retries cover the case where the app was already asleep and is still waking up.
+        run: curl -fsS --retry 5 --retry-delay 20 --retry-all-errors --max-time 180 "${APP_URL%/}/actuator/health"
