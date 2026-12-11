@@ -52,6 +52,12 @@
             <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
         </dependency>
 
+        <!-- Health check at /actuator/health (used by Render and uptime monitors) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
         <!-- Swagger UI at /swagger-ui.html -->
         <dependency>
             <groupId>org.springdoc</groupId>

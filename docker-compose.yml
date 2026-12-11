@@ -1,13 +1,12 @@
-# Runs the API + a real PostgreSQL database:  docker compose up --build
+# Runs the app + a PostgreSQL database:  docker compose up -d --build
+# Settings come from a .env file (copy .env.example). See docs/self-hosting.md.
 services:
   db:
     image: postgres:16
     environment:
       POSTGRES_DB: jobtrack
       POSTGRES_USER: jobtrack
-      POSTGRES_PASSWORD: jobtrack
-    ports:
-      - "5432:5432"
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-jobtrack}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -22,13 +21,14 @@ services:
       db:
         condition: service_healthy
     environment:
-      SPRING_PROFILES_ACTIVE: postgres
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES:-postgres}
       DB_URL: jdbc:postgresql://db:5432/jobtrack
       DB_USERNAME: jobtrack
-      DB_PASSWORD: jobtrack
-      JWT_SECRET: change-this-to-a-long-random-string-at-least-32-chars
+      DB_PASSWORD: ${DB_PASSWORD:-jobtrack}
+      JWT_SECRET: ${JWT_SECRET:-change-this-to-a-long-random-string-at-least-32-chars}
     ports:
-      - "8080:8080"
+      - "${PORT:-8080}:8080"
+    restart: unless-stopped
 
 volumes:
   pgdata:

@@ -13,4 +13,5 @@ RUN useradd --system --uid 1001 spring
 USER spring
 COPY --from=build /app/target/jobtrack-api-*.jar app.jar
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# Size the heap from the container's memory limit (free hosting plans have 512 MB)
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "app.jar"]

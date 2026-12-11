@@ -31,6 +31,8 @@ public class SecurityConfig {
                         // The web interface's static files are public; its data calls still need a token.
                         .requestMatchers("/", "/index.html", "/favicon.svg", "/css/**", "/js/**").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        // Health check for hosting platforms and uptime monitors
+                        .requestMatchers("/actuator/health").permitAll()
                         // Spring Boot forwards unexpected errors to /error; keep it public so a 500 isn't masked as a 401.
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated())

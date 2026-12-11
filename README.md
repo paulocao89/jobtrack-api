@@ -5,7 +5,13 @@
 ![Spring Boot 3.5](https://img.shields.io/badge/Spring%20Boot-3.5-3B7D3A)
 [![License: MIT](https://img.shields.io/badge/License-MIT-555)](LICENSE)
 
-A full-stack job application tracker. Log every application, move it through the hiring pipeline, and see your response and interview rates update as you go.
+A free, open-source job application tracker for students and job seekers. Log every application, move it through the hiring pipeline, and see your response and interview rates update as you go.
+
+**Get your own private copy in about 15 minutes, free, with no computer left running:**
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy)
+
+Fork this repo first, then click the button in your fork. You'll need a free [Neon](https://neon.com) database; the [self-hosting guide](docs/self-hosting.md) walks you through every step.
 
 Built with **Java 21, Spring Boot, Spring Security (JWT), Spring Data JPA, and PostgreSQL**, with a plain HTML/CSS/JavaScript front end served by the same app.
 
@@ -54,15 +60,26 @@ docker compose up --build
 
 By default the app uses an in-memory H2 database, so data resets when it restarts. The Docker setup keeps data in a PostgreSQL volume.
 
-### Deploying
+## Self-hosting
 
-The secrets in this repo (`application.yml`, `docker-compose.yml`) are placeholders for local development. For a real deployment:
+Everyone runs their own copy, so your data stays in your own accounts. The **[self-hosting guide](docs/self-hosting.md)** covers:
 
-1. Run with `SPRING_PROFILES_ACTIVE=postgres,prod`
-2. Set `JWT_SECRET` to a random string of at least 32 characters, for example from `openssl rand -base64 48`
-3. Set `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` for your database
+- **Render + Neon** (recommended): free, always online, set up from the Deploy button above
+- **Docker Compose** on any server or home machine
+- Updating your copy, backups, and troubleshooting
 
-With the `prod` profile on, the app refuses to start if `JWT_SECRET` is still a placeholder, so an insecure setup can't go live by accident.
+Configuration is all environment variables:
+
+| Variable | What it does |
+|---|---|
+| `DATABASE_URL` | Your Postgres connection string, pasted as your provider gives it (`postgresql://user:password@host/db`) |
+| `JWT_SECRET` | Signs login tokens. A random value of 32+ characters (`openssl rand -base64 48`). Render generates one for you. |
+| `SPRING_PROFILES_ACTIVE` | `postgres,prod` for a real deployment. `prod` refuses to start with a placeholder secret. |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | Alternative to `DATABASE_URL` if you prefer separate values |
+
+The secrets in this repo (`application.yml`, `docker-compose.yml`, `.env.example`) are placeholders for local development only.
+
+A health check at `/actuator/health` returns `{"status":"UP"}` for uptime monitors.
 
 ## How it's built
 
@@ -129,7 +146,12 @@ GitHub Actions runs the full suite on every push.
 - Interview rounds per application (date, type, notes)
 - Database migrations with Flyway
 - Integration tests against real PostgreSQL with Testcontainers
-- Deployment to Azure
+- Password reset and email verification
+- Rate limiting on sign-in
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started, and please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Found a security problem? See [SECURITY.md](SECURITY.md) instead of opening a public issue.
 
 ## Author
 

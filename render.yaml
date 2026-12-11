@@ -1,0 +1,16 @@
+# Render Blueprint, used by the "Deploy to Render" button in the README.
+# It creates a free web service from this repo's Dockerfile.
+# Database: a free Neon Postgres project (Render's free database expires after 30 days).
+services:
+  - type: web
+    name: jobtrack
+    runtime: docker
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: postgres,prod
+      - key: JWT_SECRET
+        generateValue: true    # Render creates a random secret, so the prod check passes
+      - key: DATABASE_URL
+        sync: false            # paste your Neon connection string when Render asks

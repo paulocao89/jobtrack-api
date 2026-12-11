@@ -99,6 +99,13 @@ class JobTrackApiIntegrationTest {
     }
 
     @Test
+    void healthCheckIsPublicAndReportsUp() throws Exception {
+        mvc.perform(get("/actuator/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
+    }
+
+    @Test
     void requestsWithoutTokenAreRejected() throws Exception {
         mvc.perform(get("/api/applications"))
                 .andExpect(status().isUnauthorized());
