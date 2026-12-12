@@ -7,17 +7,14 @@ updates:
     groups:
       maven-minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # Major Spring upgrades need code changes, so they are planned and done by hand.
+      - dependency-name: "org.springframework.boot:*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "org.springdoc:*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
-
-  - package-ecosystem: docker
-    directory: /
-    schedule:
-      interval: monthly
-    ignore:
-      # Java major versions are upgraded by hand, together with pom.xml and CI.
-      - dependency-name: "*"
-        update-types: ["version-update:semver-major"]
