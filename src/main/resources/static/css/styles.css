@@ -36,6 +36,7 @@
     --font: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
     --radius-s: 6px;
     --radius-m: 10px;
+    --ease-out: cubic-bezier(.2, .8, .25, 1);
 }
 
 *,
@@ -128,6 +129,16 @@ a {
     border-radius: var(--radius-s);
     border: 2px solid transparent;
     cursor: pointer;
+    transition: transform 100ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out;
+}
+
+.btn:active:not([disabled]),
+.stage-tab:active {
+    transform: scale(0.97);
+}
+
+.link-btn:active {
+    opacity: 0.6;
 }
 
 .btn-primary {
@@ -271,7 +282,9 @@ textarea {
     min-height: 7.5rem;
 }
 
+/* positioned, so a stamp being removed can fade out in place */
 .stamp-sheet {
+    position: relative;
     flex: 1 1 auto;
     display: flex;
     flex-wrap: wrap;
@@ -321,8 +334,9 @@ textarea {
     height: 36px;
 }
 
-.stamp--first:not(:first-child) {
-    margin-left: 10px;           /* a little air between stages */
+/* a little air between stages; after the group, so a wrapped row still starts flush left */
+.stamp--last:not(:last-child) {
+    margin-right: 10px;
 }
 
 .stamp--blank {
@@ -415,20 +429,20 @@ textarea {
     display: none;
 }
 
-/* the one orchestrated moment: stamps land on the sheet, then get franked */
-.is-arriving .stamp {
-    animation: stamp-in 420ms cubic-bezier(.2, .8, .25, 1) both;
-    animation-delay: calc(var(--i, 0) * 28ms);
+/* Stamps land when added and lift off when deleted; app.js slides them between
+   stages and presses the postmarks. */
+.stamp--landing {
+    animation: stamp-in 360ms var(--ease-out) both;
 }
 
-.is-arriving .postmark {
-    animation: frank 380ms cubic-bezier(.3, 1.4, .5, 1) both;
-    animation-delay: 900ms;
+.stamp--leaving {
+    position: absolute;
+    margin: 0 !important;
+    animation: stamp-in 180ms ease-in reverse both;
 }
 
-.is-arriving .postmark--second {
-    animation-name: frank-2;
-    animation-delay: 1100ms;
+.stamp--moving {
+    z-index: 1;
 }
 
 @keyframes stamp-in {
@@ -436,14 +450,9 @@ textarea {
     to { opacity: 1; transform: none; }
 }
 
-@keyframes frank {
-    from { opacity: 0; transform: rotate(-9deg) scale(1.35); }
-    to { opacity: 1; transform: rotate(-9deg) scale(1); }
-}
-
-@keyframes frank-2 {
-    from { opacity: 0; transform: rotate(7deg) translateY(10px) scale(1.35); }
-    to { opacity: 1; transform: rotate(7deg) translateY(10px) scale(1); }
+@keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
 }
 
 [data-status="WISHLIST"] { --st: var(--st-wishlist); }
@@ -607,6 +616,7 @@ textarea {
     border: 2px solid var(--rule);
     border-radius: var(--radius-m) var(--radius-m) var(--radius-s) var(--radius-s);
     cursor: pointer;
+    transition: transform 100ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
 }
 
 .stage-tab:hover {
@@ -687,9 +697,14 @@ textarea {
     border-bottom: 0;
 }
 
+.app-table tbody {
+    transition: opacity 120ms ease-out;
+}
 
+/* dim only when loading is slow enough to notice, so quick updates don't flicker */
 .app-table[aria-busy="true"] tbody {
     opacity: 0.5;
+    transition-delay: 200ms;
 }
 
 .cell-company .company {
@@ -776,6 +791,40 @@ dialog::backdrop {
     background: rgba(23, 35, 59, 0.55);
 }
 
+/* Transitions rather than keyframes, so a dialog reopened while closing reverses from where it is. */
+dialog,
+dialog::backdrop {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease-out, transform 220ms var(--ease-out),
+        display 220ms allow-discrete, overlay 220ms allow-discrete;
+}
+
+dialog {
+    transform: scale(0.95);
+}
+
+dialog[open],
+dialog[open]::backdrop {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+dialog[open] {
+    transform: none;
+}
+
+@starting-style {
+    dialog[open],
+    dialog[open]::backdrop {
+        opacity: 0;
+    }
+
+    dialog[open] {
+        transform: scale(0.95);
+    }
+}
+
 dialog h2 {
     font-size: 1.5rem;
     font-weight: 800;
@@ -824,6 +873,19 @@ dialog h2 {
     border-left: 6px solid var(--airmail-blue);
     font-weight: 700;
     box-shadow: 0 10px 30px rgba(23, 35, 59, 0.3);
+    transition: opacity 180ms ease-out, transform 220ms var(--ease-out);
+}
+
+@starting-style {
+    .toast {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+}
+
+.toast--leaving {
+    opacity: 0;
+    transform: translateY(12px);
 }
 
 .toast--error {
@@ -849,6 +911,21 @@ dialog h2 {
 @media (max-width: 720px) {
     .form-grid {
         grid-template-columns: 1fr;
+    }
+
+    /* the form is taller than a phone screen, so keep its buttons in reach while it scrolls */
+    #app-dialog {
+        padding-bottom: 0;
+        scroll-padding-bottom: 5.5rem;
+    }
+
+    #app-dialog .dialog-actions {
+        position: sticky;
+        bottom: 0;
+        margin-inline: calc(-1 * clamp(1.25rem, 4vw, 2rem));
+        padding: 0.75rem clamp(1.25rem, 4vw, 2rem);
+        background: var(--surface);
+        border-top: 1px solid var(--rule);
     }
 
     .sheet-wrap {
@@ -936,11 +1013,27 @@ dialog h2 {
     }
 }
 
+/* Reduced motion: nothing travels or scales, but short fades still show what changed.
+   app.js makes the same choice for the stamps and postmarks. */
 @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-        animation: none !important;
-        transition: none !important;
+    .stamp--landing,
+    .stamp--leaving {
+        animation-name: fade-in;
+    }
+
+    .btn:active:not([disabled]),
+    .stage-tab:active,
+    .toast,
+    .toast--leaving,
+    dialog,
+    dialog[open] {
+        transform: none;
+    }
+
+    @starting-style {
+        .toast,
+        dialog[open] {
+            transform: none;
+        }
     }
 }

@@ -36,7 +36,6 @@
         stats: null,
         editingId: null,
         pendingDelete: null,
-        sheetShown: false,
     };
 
     const $ = (id) => document.getElementById(id);
@@ -105,7 +104,10 @@
         el.className = "toast" + (isError ? " toast--error" : "");
         el.textContent = message;
         $("toasts").append(el);
-        setTimeout(() => el.remove(), isError ? 6000 : 3500);
+        setTimeout(() => {
+            el.classList.add("toast--leaving");
+            setTimeout(() => el.remove(), 200);
+        }, isError ? 6000 : 3500);
     }
 
     // ---------- field errors ----------
@@ -167,7 +169,7 @@
         state.filterStatus = null;
         state.search = "";
         state.page = 0;
-        state.sheetShown = false; // the next person to sign in gets the stamps arriving too
+        resetSheet(); // the next person to sign in gets the stamps arriving too
         $("search").value = "";
         showView();
         if (message) $("auth-error").textContent = message;
@@ -290,6 +292,55 @@
         }
     }
 
+    // ---------- motion ----------
+
+    const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // Critically damped spring (no overshoot) that settles each element's offset back to zero.
+    // Offset and velocity persist between updates, so a stamp redirected mid-flight
+    // carries on from where it is instead of jumping.
+    const SPRING = 2 * Math.PI / 0.4; // natural frequency for a 0.4s response
+    const STEP = 1 / 240;
+    const springs = new Map(); // element -> { x, y, vx, vy }
+    let springFrame = 0;
+    let springTime = 0;
+
+    function springFrom(el, x, y) {
+        const s = springs.get(el) || { vx: 0, vy: 0 };
+        s.x = x;
+        s.y = y;
+        springs.set(el, s);
+        el.style.translate = `${x}px ${y}px`;
+        if (!springFrame) {
+            springTime = performance.now();
+            springFrame = requestAnimationFrame(stepSprings);
+        }
+    }
+
+    function stopSpring(el) {
+        springs.delete(el);
+        el.style.translate = "";
+        el.classList.remove("stamp--moving");
+    }
+
+    function stepSprings(now) {
+        const elapsed = Math.min(Math.max((now - springTime) / 1000, 0), 1 / 20);
+        springTime = now;
+        springs.forEach((s, el) => {
+            for (let t = elapsed; t > 0; t -= STEP) {
+                const dt = Math.min(t, STEP);
+                s.vx += (-SPRING * SPRING * s.x - 2 * SPRING * s.vx) * dt;
+                s.vy += (-SPRING * SPRING * s.y - 2 * SPRING * s.vy) * dt;
+                s.x += s.vx * dt;
+                s.y += s.vy * dt;
+            }
+            const settled = Math.hypot(s.x, s.y) < 0.2 && Math.hypot(s.vx, s.vy) < 5;
+            if (settled) stopSpring(el);
+            else el.style.translate = `${s.x}px ${s.y}px`;
+        });
+        springFrame = springs.size ? requestAnimationFrame(stepSprings) : 0;
+    }
+
     // ---------- rendering: pipeline ----------
 
     function percentText(value) {
@@ -326,21 +377,96 @@
             );
         }
 
-        // stamp sheet: one stamp per application, grouped by stage in pipeline order
-        const sheet = $("stamp-sheet");
-        sheet.textContent = "";
         const perStamp = Math.max(1, Math.ceil(stats.total / MAX_STAMPS));
-        let index = 0;
-        STAGES.forEach((stage) => {
-            const stamps = Math.ceil((stats.byStatus[stage.value] || 0) / perStamp);
-            for (let i = 0; i < stamps; i++) {
-                const stamp = document.createElement("span");
-                stamp.className = "stamp" + (i === 0 ? " stamp--first" : "");
-                stamp.dataset.status = stage.value;
-                stamp.style.setProperty("--i", String(Math.min(index++, 40)));
-                sheet.append(stamp);
+        const landed = renderSheet(stats, perStamp);
+        $("sheet-note").textContent = perStamp > 1 ? `Each stamp stands for up to ${perStamp} applications.` : "";
+
+        // postmarks carry the two rates (the sentence above says the same for screen readers)
+        $("postmarks").hidden = stats.submitted === 0;
+        frank("pm-response", stats.submitted ? percentText(stats.responseRatePercent) : "", landed);
+        frank("pm-interview", stats.submitted ? percentText(stats.interviewRatePercent) : "", landed + 120);
+
+        // filter tabs: reused between renders so the one you clicked keeps keyboard focus
+        const tabs = $("stage-tabs");
+        const existing = new Map([...tabs.children].map((tab) => [tab.dataset.status || null, tab]));
+        // hide empty stages, unless it's the filter currently in use
+        const wanted = [{ value: null, label: "All", count: stats.total }].concat(
+            STAGES.map((stage) => ({ ...stage, count: stats.byStatus[stage.value] || 0 }))
+                .filter((stage) => stage.count > 0 || state.filterStatus === stage.value));
+        let cursor = tabs.firstElementChild;
+        wanted.forEach(({ value, label, count }) => {
+            const tab = existing.get(value) || stageTab(value, label);
+            existing.delete(value);
+            tab.setAttribute("aria-pressed", String(state.filterStatus === value));
+            tab.querySelector(".count").textContent = String(count);
+            while (cursor && cursor !== tab && !wanted.some((w) => w.value === (cursor.dataset.status || null))) {
+                cursor = cursor.nextElementSibling;
+            }
+            if (cursor === tab) cursor = cursor.nextElementSibling;
+            else tabs.insertBefore(tab, cursor);
+        });
+        existing.forEach((tab) => tab.remove());
+    }
+
+    // One stamp per application, grouped by stage in pipeline order. Stamps are reused:
+    // a stage change slides a stamp to its new group and the others close the gap.
+    // Returns how long (ms) until any newly added stamps are on the sheet.
+    function renderSheet(stats, perStamp) {
+        const sheet = $("stamp-sheet");
+        sheet.querySelectorAll(".stamp--blank").forEach((blank) => blank.remove());
+        const current = [...sheet.querySelectorAll(".stamp:not(.stamp--leaving)")];
+
+        // where each stamp appears right now, including any movement still under way
+        const before = new Map(current.map((el) => {
+            const s = springs.get(el) || { x: 0, y: 0 };
+            return [el, { x: el.offsetLeft + s.x, y: el.offsetTop + s.y }];
+        }));
+
+        const groups = STAGES.map((stage) => ({
+            status: stage.value,
+            target: Math.ceil((stats.byStatus[stage.value] || 0) / perStamp),
+            stamps: current.filter((el) => el.dataset.status === stage.value),
+        }));
+        const spare = groups.flatMap((group) => group.stamps.splice(group.target));
+        const recolored = new Map();
+        const added = [];
+        groups.forEach((group) => {
+            while (group.stamps.length < group.target) {
+                let stamp = spare.shift();
+                if (stamp) {
+                    recolored.set(stamp, getComputedStyle(stamp, "::before").backgroundColor);
+                    stamp.remove();
+                } else {
+                    stamp = document.createElement("span");
+                    stamp.className = "stamp";
+                    added.push(stamp);
+                }
+                stamp.dataset.status = group.status;
+                group.stamps.push(stamp);
             }
         });
+
+        spare.forEach((stamp) => {
+            const { x, y } = before.get(stamp);
+            stopSpring(stamp);
+            stamp.classList.remove("stamp--landing");
+            stamp.classList.add("stamp--leaving");
+            stamp.style.left = `${x}px`;
+            stamp.style.top = `${y}px`;
+            sheet.append(stamp);
+            setTimeout(() => stamp.remove(), 180);
+        });
+
+        // only touch stamps that are out of place: re-inserting one would cut its animation short
+        const stamps = groups.flatMap((group) => group.stamps);
+        let cursor = sheet.firstElementChild;
+        stamps.forEach((stamp) => {
+            if (cursor === stamp) cursor = cursor.nextElementSibling;
+            else sheet.insertBefore(stamp, cursor);
+        });
+        groups.forEach((group) => group.stamps.forEach((el, i) => el.classList.toggle("stamp--last", i === group.stamps.length - 1)));
+        sheet.classList.toggle("stamp-sheet--dense", stamps.length > 24);
+
         if (stats.total === 0) {
             for (let i = 0; i < 6; i++) {
                 const blank = document.createElement("span");
@@ -348,38 +474,70 @@
                 sheet.append(blank);
             }
         }
-        sheet.classList.toggle("stamp-sheet--dense", index > 24);
-        $("sheet-note").textContent = perStamp > 1 ? `Each stamp stands for up to ${perStamp} applications.` : "";
 
-        // postmarks carry the two rates (the sentence above says the same for screen readers)
-        $("postmarks").hidden = stats.submitted === 0;
-        $("pm-response").textContent = percentText(stats.responseRatePercent);
-        $("pm-interview").textContent = percentText(stats.interviewRatePercent);
+        const still = reducedMotion();
+        const after = stamps.map((el) => [el, el.offsetLeft, el.offsetTop]); // read all, then write all
+        after.forEach(([el, left, top]) => {
+            const from = before.get(el);
+            if (!from) return;
+            const x = from.x - left;
+            const y = from.y - top;
+            if (still) stopSpring(el);
+            else if (x || y) springFrom(el, x, y);
+        });
+        recolored.forEach((color, el) => {
+            if (!still) el.classList.add("stamp--moving");
+            el.animate([{ backgroundColor: color }, {}], { pseudoElement: "::before", duration: 250, easing: "ease-out" });
+        });
 
-        // the stamps arrive once per visit, not on every refresh
-        if (!state.sheetShown && stats.total > 0) {
-            state.sheetShown = true;
-            const wrap = $("sheet-wrap");
-            wrap.classList.add("is-arriving");
-            setTimeout(() => wrap.classList.remove("is-arriving"), 2200);
-        }
+        // new stamps land one after another; however many there are, the last starts within 400ms
+        const gap = Math.min(28, 400 / Math.max(added.length, 1));
+        added.forEach((el, i) => {
+            el.style.animationDelay = `${i * gap}ms`;
+            el.classList.add("stamp--landing");
+            el.addEventListener("animationend", () => {
+                el.classList.remove("stamp--landing");
+                el.style.animationDelay = "";
+            }, { once: true });
+        });
+        return added.length > 1 ? added.length * gap + 200 : 0;
+    }
 
-        // filter tabs
-        const tabs = $("stage-tabs");
-        tabs.textContent = "";
-        tabs.append(stageTab(null, "All", stats.total));
-        STAGES.forEach((stage) => {
-            const count = stats.byStatus[stage.value] || 0;
-            // hide empty stages, unless it's the filter currently in use
-            if (count > 0 || state.filterStatus === stage.value) tabs.append(stageTab(stage.value, stage.label, count));
+    function resetSheet() {
+        springs.clear();
+        $("stamp-sheet").textContent = "";
+        $("pm-response").textContent = "";
+        $("pm-interview").textContent = "";
+    }
+
+    // Presses the stamp beside a stage menu: the sheet is often scrolled out of view, mostly on phones.
+    function restamp(stamp, oldColor) {
+        const timing = { duration: 320, easing: "cubic-bezier(.2, .8, .25, 1)" };
+        stamp.animate([{ backgroundColor: oldColor }, {}], { ...timing, pseudoElement: "::before" });
+        if (!reducedMotion()) stamp.animate([{ scale: "1.6" }, {}], timing);
+    }
+
+    // Presses a postmark onto the sheet: firmly the first time, lightly when its rate changes.
+    function frank(id, text, delay) {
+        const value = $(id);
+        const previous = value.textContent;
+        if (text === previous) return;
+        value.textContent = text;
+        if (!text) return;
+        const from = { opacity: previous ? 0.5 : 0 };
+        if (!reducedMotion()) from.scale = previous ? "1.1" : "1.35";
+        value.parentElement.animate([from, {}], {
+            duration: previous ? 240 : 320,
+            delay: previous ? 0 : delay,
+            easing: "cubic-bezier(.2, .8, .25, 1)",
+            fill: "backwards",
         });
     }
 
-    function stageTab(value, label, count) {
+    function stageTab(value, label) {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "stage-tab";
-        button.setAttribute("aria-pressed", String(state.filterStatus === value));
         if (value) {
             button.dataset.status = value;
             button.append(miniStamp(value));
@@ -388,7 +546,6 @@
         name.textContent = label;
         const num = document.createElement("span");
         num.className = "count";
-        num.textContent = String(count);
         button.append(name, num);
         button.addEventListener("click", () => {
             state.filterStatus = value;
@@ -537,19 +694,33 @@
 
     async function changeStage(app, select) {
         const newStatus = select.value;
+        const oldColor = getComputedStyle(select.closest("td").querySelector(".mini-stamp"), "::before").backgroundColor;
         select.disabled = true;
         try {
             await api(`/api/applications/${app.id}/status`, { method: "PATCH", body: { status: newStatus } });
             toast(`Moved ${app.company} to ${stageLabel(newStatus)}.`);
             await refresh();
             const again = $(`stage-${app.id}`);
-            if (again) again.focus();
+            if (again) {
+                again.focus();
+                restamp(again.closest("td").querySelector(".mini-stamp"), oldColor);
+            }
         } catch (err) {
             select.value = app.status;
             if (err.status !== 401) toast(err.message, true);
         } finally {
             select.disabled = false;
         }
+    }
+
+    // Opens a dialog so it grows out of the button that asked for it, and closes back toward it.
+    function openDialog(dialog) {
+        const trigger = document.activeElement;
+        const from = trigger && trigger !== document.body ? trigger.getBoundingClientRect() : null;
+        dialog.showModal();
+        const x = from ? from.left + from.width / 2 - (window.innerWidth - dialog.offsetWidth) / 2 : dialog.offsetWidth / 2;
+        const y = from ? from.top + from.height / 2 - (window.innerHeight - dialog.offsetHeight) / 2 : dialog.offsetHeight / 2;
+        dialog.style.transformOrigin = `${x}px ${y}px`;
     }
 
     function openEditor(app) {
@@ -574,7 +745,7 @@
             $("f-status").value = "APPLIED";
         }
 
-        $("app-dialog").showModal();
+        openDialog($("app-dialog"));
         $("f-company").focus();
     }
 
@@ -639,7 +810,7 @@
         state.pendingDelete = app;
         $("delete-body").textContent = `${app.company}, ${app.role} will be removed from your pipeline. This can't be undone.`;
         $("delete-dialog").returnValue = ""; // so closing with Escape never reuses an old "confirm"
-        $("delete-dialog").showModal();
+        openDialog($("delete-dialog"));
     }
 
     async function onDeleteClose() {
